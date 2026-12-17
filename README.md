@@ -16,7 +16,7 @@ Admin CLI for AI-MCMP, developed by the AI-MCMP community AI-ADM framework team.
 | `aimcmp status` | Shows the state, health and readiness of each service and the portal and Keycloak addresses. `-o json` is for scripts. Exit code 1 when a service is not ready. |
 | `aimcmp uninstall` | Removes the containers and the network and keeps the data. `--purge` also deletes the volumes (the Keycloak database) after a confirmation; `--yes` skips it. |
 | `aimcmp credentials` | Shows the portal and Keycloak addresses and the admin account. The password is printed only with `--reveal`. |
-| `aimcmp admin set-password --password-stdin` | Changes the Keycloak admin password and records it in the `.env`. The new password is read from standard input. The services must be running. |
+| `aimcmp admin set-password --password-stdin` | Changes the Keycloak admin password (console and portal administrator) and records it in the `.env`. The new password is read from standard input. The services must be running. |
 | `aimcmp images list` | Lists the required images and whether Docker already holds them. |
 | `aimcmp images load <file-or-dir>...` | Loads image archives made with `docker save` (`.tar`, `.tar.gz`, `.tgz`). |
 
@@ -61,6 +61,9 @@ Only AI-Web is published on the host (`http://localhost:8080`; Keycloak on `8180
 | `MCMP_*_IMAGE` | Image of each service |
 | `MCMP_WEB_PORT`, `MCMP_KEYCLOAK_PORT` | Host ports |
 | `MCMP_KEYCLOAK_URL` | Address the browser uses for Keycloak. Tokens carry it as their issuer, so on a host reached through an SSH tunnel set it to the tunnel address. |
+| `MCMP_WEB_URL` | Address the browser uses for the portal. It is the sign-in redirect target; set it to the tunnel address on a host reached through an SSH tunnel. |
+| `MCMP_AUTH_MODE` | `jwt` (default, sign-in required) or `off` (AI-API checks nothing) |
+| `MCMP_AIAPI_CLIENT_SECRET` | Generated secret of the `ai-api` Keycloak client; nothing to set by hand |
 | `MCMP_KEYCLOAK_ADMIN`, `MCMP_KEYCLOAK_ADMIN_PASSWORD`, `MCMP_KEYCLOAK_DB_PASSWORD` | Keycloak admin and database accounts |
 | `MCMP_AIAPI_MODE` | `mock` (saved responses, default), `live` (read only) or `live-write` (creates real VMs, CSP cost) |
 | `MCMP_NS_ID`, `MCMP_TB_*`, `MCMP_AIAPP_*` | How AI-API reaches [CB-Tumblebug](https://github.com/cloud-barista/cb-tumblebug) and [AI-App](https://github.com/cloud-barista/ai-app) |
@@ -77,9 +80,13 @@ The admin and database passwords are read only when Keycloak and its database ar
 
 ## Keycloak
 
-The `ai-mcmp` realm is imported at the first start. Its roles are `admin`, `operator` and `developer`; its clients are `portal` (authorization code with PKCE), `cli` (device flow) and `agent` (service account). A Keycloak service counts as healthy only when the realm answers.
+The `ai-mcmp` realm is imported at the first start. Its roles are `admin`, `operator` and `developer`; its clients are `portal` (authorization code with PKCE), `cli` (device flow), `ai-api` (service account) and `agent` (service account). Sign-in and admin events are recorded. A Keycloak service counts as healthy only when the realm answers.
 
-The redirect URI of the portal client is currently `http://localhost:8080/*`.
+The first portal administrator is created in the `ai-mcmp` realm with the same name and password as the Keycloak console administrator (`aimcmp credentials --reveal`); sign in to the portal with it and give other users their roles there.
+
+The `ai-api` client is a service account that AI-API uses to manage roles and users and to read the audit log. Its secret is generated into the `.env` and passed to Keycloak and AI-API by `aimcmp install`; nothing needs to be set up by hand. AI-API checks every request except `/v1/status` for a valid token and the role that allows the route.
+
+The realm is imported once. `MCMP_WEB_URL` and `MCMP_AIAPI_CLIENT_SECRET` are filled in at that moment, so changing them later needs `aimcmp uninstall --purge` first.
 
 ## Layout
 

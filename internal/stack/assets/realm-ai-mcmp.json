@@ -16,6 +16,9 @@
     ]
   },
   "defaultRole": { "name": "default-roles-ai-mcmp" },
+  "requiredActions": [
+    { "alias": "VERIFY_PROFILE", "name": "Verify Profile", "providerId": "VERIFY_PROFILE", "enabled": false, "defaultAction": false, "priority": 90 }
+  ],
   "clients": [
     {
       "clientId": "portal",
@@ -25,18 +28,33 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "implicitFlowEnabled": false,
-      "attributes": { "pkce.code.challenge.method": "S256" },
-      "redirectUris": ["http://localhost:8080/*"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${AIMCMP_WEB_URL}/*"
+      },
+      "redirectUris": ["${AIMCMP_WEB_URL}/*"],
       "webOrigins": ["+"]
     },
     {
       "clientId": "cli",
-      "name": "mcmp CLI",
+      "name": "aimcmp CLI",
       "enabled": true,
       "publicClient": true,
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "attributes": { "oauth2.device.authorization.grant.enabled": "true" }
+    },
+    {
+      "clientId": "ai-api",
+      "name": "AI-API role and user management",
+      "description": "Service account AI-API uses to manage roles, users and read the audit log",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${AIMCMP_AIAPI_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "defaultClientScopes": ["kc-admin-api", "basic", "roles", "profile", "email", "acr", "web-origins", "service_account"]
     },
     {
       "clientId": "agent",
@@ -46,6 +64,23 @@
       "serviceAccountsEnabled": true,
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false
+    }
+  ],
+  "users": [
+    {
+      "username": "${AIMCMP_ADMIN_USER}",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "${AIMCMP_ADMIN_PASSWORD}", "temporary": false }],
+      "realmRoles": ["admin"]
+    },
+    {
+      "username": "service-account-ai-api",
+      "enabled": true,
+      "serviceAccountClientId": "ai-api",
+      "clientRoles": {
+        "realm-management": ["manage-realm", "manage-users", "query-users", "view-users", "view-events"]
+      }
     }
   ]
 }

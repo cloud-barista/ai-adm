@@ -57,10 +57,19 @@ func TestCredentialsNothingInstalled(t *testing.T) {
 	}
 }
 
-// keycloakStub accepts one admin password and records the reset.
+// keycloakStub accepts one admin password and records the reset in the master
+// realm and in the portal realm (which has the same administrator).
 func keycloakStub(t *testing.T, current string) (*httptest.Server, *string) {
 	t.Helper()
-	var newPassword string
+	srv, master, _ := keycloakStubRealms(t, current, `[{"id":"p1"}]`)
+	return srv, master
+}
+
+// keycloakStubRealms is keycloakStub with the portal realm's user lookup
+// answer given (an empty list means that administrator does not exist).
+func keycloakStubRealms(t *testing.T, current, portalUsers string) (*httptest.Server, *string, *string) {
+	t.Helper()
+	var masterPassword, portalPassword string
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /realms/master/protocol/openid-connect/token", func(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseForm(); err != nil {
@@ -74,32 +83,36 @@ func keycloakStub(t *testing.T, current string) (*httptest.Server, *string) {
 			t.Error(err)
 		}
 	})
-	mux.HandleFunc("GET /admin/realms/master/users", func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Authorization") != "Bearer tok" {
-			http.Error(w, "", http.StatusUnauthorized)
-			return
-		}
-		if _, err := w.Write([]byte(`[{"id":"u1"}]`)); err != nil {
-			t.Error(err)
-		}
-	})
-	mux.HandleFunc("PUT /admin/realms/master/users/u1/reset-password", func(w http.ResponseWriter, r *http.Request) {
-		var body struct {
-			Value     string `json:"value"`
-			Temporary bool   `json:"temporary"`
-		}
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-			t.Error(err)
-		}
-		if body.Temporary {
-			t.Error("password must not be temporary")
-		}
-		newPassword = body.Value
-		w.WriteHeader(http.StatusNoContent)
-	})
+	realm := func(name, users, id string, record *string) {
+		mux.HandleFunc("GET /admin/realms/"+name+"/users", func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("Authorization") != "Bearer tok" {
+				http.Error(w, "", http.StatusUnauthorized)
+				return
+			}
+			if _, err := w.Write([]byte(users)); err != nil {
+				t.Error(err)
+			}
+		})
+		mux.HandleFunc("PUT /admin/realms/"+name+"/users/"+id+"/reset-password", func(w http.ResponseWriter, r *http.Request) {
+			var body struct {
+				Value     string `json:"value"`
+				Temporary bool   `json:"temporary"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				t.Error(err)
+			}
+			if body.Temporary {
+				t.Error("password must not be temporary")
+			}
+			*record = body.Value
+			w.WriteHeader(http.StatusNoContent)
+		})
+	}
+	realm("master", `[{"id":"u1"}]`, "u1", &masterPassword)
+	realm("ai-mcmp", portalUsers, "p1", &portalPassword)
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
-	return srv, &newPassword
+	return srv, &masterPassword, &portalPassword
 }
 
 func runWithKeycloak(t *testing.T, base, in string, args ...string) (string, error) {
@@ -137,6 +150,28 @@ func TestSetPasswordChangesKeycloakAndEnv(t *testing.T) {
 	// the database password line is untouched
 	if !strings.Contains(string(env), "MCMP_KEYCLOAK_DB_PASSWORD=") {
 		t.Fatal("other keys must survive")
+	}
+}
+
+func TestSetPasswordAlsoChangesThePortalAdmin(t *testing.T) {
+	dir, pw := installFor(t)
+	srv, master, portal := keycloakStubRealms(t, pw, `[{"id":"p1"}]`)
+	if _, err := runWithKeycloak(t, srv.URL, "a-new-Passw0rd\n", "--dir", dir, "admin", "set-password", "--password-stdin"); err != nil {
+		t.Fatal(err)
+	}
+	if *master != "a-new-Passw0rd" || *portal != "a-new-Passw0rd" {
+		t.Fatalf("master %q portal %q", *master, *portal)
+	}
+}
+
+func TestSetPasswordWithoutAPortalAdmin(t *testing.T) {
+	dir, pw := installFor(t)
+	srv, master, portal := keycloakStubRealms(t, pw, `[]`) // that administrator was removed
+	if _, err := runWithKeycloak(t, srv.URL, "a-new-Passw0rd\n", "--dir", dir, "admin", "set-password", "--password-stdin"); err != nil {
+		t.Fatal(err)
+	}
+	if *master != "a-new-Passw0rd" || *portal != "" {
+		t.Fatalf("master %q portal %q", *master, *portal)
 	}
 }
 

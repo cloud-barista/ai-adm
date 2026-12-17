@@ -37,9 +37,20 @@ services:
       # Tokens carry this address as their issuer, so it must be the address
       # the browser uses (an SSH tunnel address on the integration VM).
       KC_HOSTNAME: ${MCMP_KEYCLOAK_URL:?}
+      # Containers reach Keycloak by its service name; that address must be
+      # accepted for server-to-server calls while tokens keep the browser address.
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HTTP_ENABLED: "true"
       KC_BOOTSTRAP_ADMIN_USERNAME: ${MCMP_KEYCLOAK_ADMIN:?}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${MCMP_KEYCLOAK_ADMIN_PASSWORD:?}
+      # Filled into the ${AIMCMP_*} placeholders of the realm file at import.
+      # The import runs once, so a later change needs `aimcmp uninstall --purge`.
+      AIMCMP_WEB_URL: ${MCMP_WEB_URL:?}
+      AIMCMP_AIAPI_CLIENT_SECRET: ${MCMP_AIAPI_CLIENT_SECRET:?}
+      # The first portal administrator, created in the ai-mcmp realm with the
+      # same name and password as the Keycloak console administrator.
+      AIMCMP_ADMIN_USER: ${MCMP_KEYCLOAK_ADMIN:?}
+      AIMCMP_ADMIN_PASSWORD: ${MCMP_KEYCLOAK_ADMIN_PASSWORD:?}
     ports:
       - "${MCMP_KEYCLOAK_PORT:?}:8080"
     volumes:
@@ -69,7 +80,22 @@ services:
     restart: unless-stopped
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    volumes:
+      - aiapi-data:/data
+    depends_on:
+      keycloak:
+        condition: service_healthy
     environment:
+      AIAPI_AUTH_MODE: ${MCMP_AUTH_MODE:?}
+      # iss of the tokens is the address the browser uses; the signing keys
+      # are fetched over the compose network.
+      AIAPI_AUTH_ISSUER: ${MCMP_KEYCLOAK_URL:?}/realms/ai-mcmp
+      AIAPI_AUTH_JWKS_URL: http://keycloak:8080/realms/ai-mcmp/protocol/openid-connect/certs
+      AIAPI_PERMISSIONS_FILE: /data/permissions.json
+      AIAPI_KEYCLOAK_URL: http://keycloak:8080
+      AIAPI_KEYCLOAK_REALM: ai-mcmp
+      AIAPI_KEYCLOAK_CLIENT_ID: ai-api
+      AIAPI_KEYCLOAK_CLIENT_SECRET: ${MCMP_AIAPI_CLIENT_SECRET:?}
       AIAPI_MODE: ${MCMP_AIAPI_MODE:?}
       NS_ID: ${MCMP_NS_ID:?}
       TB_URL: ${MCMP_TB_URL:?}
@@ -94,3 +120,4 @@ services:
 
 volumes:
   keycloak-db:
+  aiapi-data:

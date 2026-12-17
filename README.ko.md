@@ -16,7 +16,7 @@ AI-MCMP 커뮤니티 AI-ADM 프레임워크 팀이 개발하는 AI-MCMP 관리 C
 | `aimcmp status` | 서비스별 상태(state, health, ready)와 포털 · Keycloak 주소를 보여 줍니다. `-o json`은 스크립트용입니다. 준비되지 않은 서비스가 있으면 종료 코드 1입니다. |
 | `aimcmp uninstall` | 컨테이너와 네트워크를 지우고 데이터는 남깁니다. `--purge`는 확인을 거쳐 볼륨(Keycloak 데이터베이스)까지 지웁니다. `--yes`는 확인을 건너뜁니다. |
 | `aimcmp credentials` | 포털 · Keycloak 주소와 관리자 계정을 보여 줍니다. 비밀번호는 `--reveal`을 줄 때만 출력합니다. |
-| `aimcmp admin set-password --password-stdin` | Keycloak 관리자 비밀번호를 바꾸고 `.env`에도 기록합니다. 새 비밀번호는 표준 입력으로 받습니다. 구성요소가 떠 있어야 합니다. |
+| `aimcmp admin set-password --password-stdin` | Keycloak 관리자 비밀번호(콘솔 관리자와 포털 관리자)를 바꾸고 `.env`에도 기록합니다. 새 비밀번호는 표준 입력으로 받습니다. 구성요소가 떠 있어야 합니다. |
 | `aimcmp images list` | 필요한 이미지와 Docker에 이미 있는지 보여 줍니다. |
 | `aimcmp images load <파일 또는 폴더>...` | `docker save`로 만든 이미지 파일(`.tar`, `.tar.gz`, `.tgz`)을 올립니다. |
 
@@ -61,6 +61,9 @@ go build -o bin/aimcmp ./cmd/aimcmp
 | `MCMP_*_IMAGE` | 서비스별 이미지 |
 | `MCMP_WEB_PORT`, `MCMP_KEYCLOAK_PORT` | 호스트 포트 |
 | `MCMP_KEYCLOAK_URL` | 브라우저가 Keycloak에 접속하는 주소. 토큰의 발급자(issuer)가 이 주소로 찍히므로, SSH 터널로 접속하는 호스트에서는 터널 주소로 맞춥니다. |
+| `MCMP_WEB_URL` | 브라우저가 포털에 접속하는 주소. 로그인 후 돌아오는 주소이므로, SSH 터널로 접속하는 호스트에서는 터널 주소로 맞춥니다. |
+| `MCMP_AUTH_MODE` | `jwt`(기본, 로그인 필요) 또는 `off`(AI-API가 아무것도 검사하지 않음) |
+| `MCMP_AIAPI_CLIENT_SECRET` | Keycloak `ai-api` 클라이언트의 자동 생성 시크릿. 직접 설정할 필요 없음 |
 | `MCMP_KEYCLOAK_ADMIN`, `MCMP_KEYCLOAK_ADMIN_PASSWORD`, `MCMP_KEYCLOAK_DB_PASSWORD` | Keycloak 관리자와 데이터베이스 계정 |
 | `MCMP_AIAPI_MODE` | `mock`(저장해 둔 응답, 기본) · `live`(조회만) · `live-write`(실제 VM 생성, CSP 비용 발생) |
 | `MCMP_NS_ID`, `MCMP_TB_*`, `MCMP_AIAPP_*` | AI-API가 [CB-Tumblebug](https://github.com/cloud-barista/cb-tumblebug)와 [AI-App](https://github.com/cloud-barista/ai-app)에 접속하는 설정 |
@@ -77,9 +80,13 @@ read -rs PW && printf '%s' "$PW" | aimcmp admin set-password --password-stdin
 
 ## Keycloak
 
-처음 기동할 때 `ai-mcmp` realm을 가져옵니다. 역할은 `admin` · `operator` · `developer`이고, 클라이언트는 `portal`(인가 코드 + PKCE), `cli`(디바이스 플로우), `agent`(서비스 계정)입니다. `ai-mcmp` realm이 응답해야 Keycloak 서비스를 healthy로 봅니다.
+처음 기동할 때 `ai-mcmp` realm을 가져옵니다. 역할은 `admin` · `operator` · `developer`이고, 클라이언트는 `portal`(인가 코드 + PKCE), `cli`(디바이스 플로우), `ai-api`(서비스 계정), `agent`(서비스 계정)입니다. 로그인 이벤트와 관리 이벤트를 기록합니다. `ai-mcmp` realm이 응답해야 Keycloak 서비스를 healthy로 봅니다.
 
-포털 클라이언트의 리다이렉트 URI는 현재 `http://localhost:8080/*`입니다.
+첫 포털 관리자는 `ai-mcmp` realm에 Keycloak 콘솔 관리자와 같은 이름과 비밀번호(`aimcmp credentials --reveal`)로 만들어집니다. 이 계정으로 포털에 로그인한 뒤 다른 사용자에게 역할을 부여합니다.
+
+`ai-api` 클라이언트는 AI-API가 역할과 사용자를 관리하고 감사 로그를 읽을 때 쓰는 서비스 계정입니다. 시크릿은 `.env`에 자동 생성되고 `aimcmp install`이 Keycloak과 AI-API에 전달하므로 직접 설정할 것은 없습니다. AI-API는 `/v1/status`를 뺀 모든 요청에서 유효한 토큰과 해당 경로를 허용하는 역할을 검사합니다.
+
+realm은 한 번만 가져옵니다. `MCMP_WEB_URL`과 `MCMP_AIAPI_CLIENT_SECRET`은 그때 채워지므로, 나중에 바꾸려면 먼저 `aimcmp uninstall --purge`를 실행해야 합니다.
 
 ## 구조
 
