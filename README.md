@@ -6,7 +6,7 @@
 
 Admin CLI for AI-MCMP, developed by the AI-MCMP community AI-ADM framework team. The command is `aimcmp`.
 
-`aimcmp` installs, checks and removes AI-MCMP components on one host with Docker Compose. It currently manages [AI-Web](https://github.com/cloud-barista/ai-ui/tree/main/ai-web) (the integrated portal), [AI-API](https://github.com/cloud-barista/ai-ui/tree/main/ai-api) (the open API Facade) and the [Keycloak](https://github.com/keycloak/keycloak) that will authenticate them. Other components are added by extending the service list.
+`aimcmp` installs, checks and removes AI-MCMP components on one host with Docker Compose. It currently manages [AI-Web](https://github.com/cloud-barista/ai-ui/tree/main/ai-web) (the integrated portal), [AI-API](https://github.com/cloud-barista/ai-ui/tree/main/ai-api) (the open API Facade) and the [Keycloak](https://github.com/keycloak/keycloak) that authenticates them. Other components are added by extending the service list.
 
 ## Commands
 
@@ -80,11 +80,13 @@ The admin and database passwords are read only when Keycloak and its database ar
 
 ## Keycloak
 
-The `ai-mcmp` realm is imported at the first start. Its roles are `admin`, `operator` and `developer`; its clients are `portal` (authorization code with PKCE), `cli` (device flow), `ai-api` (service account) and `agent` (service account). Sign-in and admin events are recorded. A Keycloak service counts as healthy only when the realm answers.
+The `ai-mcmp` realm is imported at the first start. Its roles are `admin`, `operator` and `developer`; its clients are `portal` (authorization code with PKCE), `cli` (device flow; reserved, `aimcmp` does not sign in yet), `ai-api` (service account) and `agent` (service account). Sign-in and admin events are recorded. A Keycloak service counts as healthy only when the realm answers.
 
 The first portal administrator is created in the `ai-mcmp` realm with the same name and password as the Keycloak console administrator (`aimcmp credentials --reveal`); sign in to the portal with it and give other users their roles there.
 
 The `ai-api` client is a service account that AI-API uses to manage roles and users and to read the audit log. Its secret is generated into the `.env` and passed to Keycloak and AI-API by `aimcmp install`; nothing needs to be set up by hand. AI-API checks every request except `/v1/status` for a valid token and the role that allows the route.
+
+The sign-in pages use the `aimcmp` theme (split layout, Korean and English), which `aimcmp install` writes next to the compose file and mounts into Keycloak. The portal sign-in works with the browser at `localhost` over http; on any other address the session cookies need https.
 
 The realm is imported once. `MCMP_WEB_URL` and `MCMP_AIAPI_CLIENT_SECRET` are filled in at that moment, so changing them later needs `aimcmp uninstall --purge` first.
 

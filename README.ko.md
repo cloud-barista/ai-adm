@@ -6,7 +6,7 @@
 
 AI-MCMP 커뮤니티 AI-ADM 프레임워크 팀이 개발하는 AI-MCMP 관리 CLI입니다. 명령 이름은 `aimcmp`입니다.
 
-`aimcmp`는 한 호스트에서 AI-MCMP 구성요소를 Docker Compose로 설치하고, 상태를 확인하고, 제거합니다. 지금은 [AI-Web](https://github.com/cloud-barista/ai-ui/tree/main/ai-web)(통합 활용 포털), [AI-API](https://github.com/cloud-barista/ai-ui/tree/main/ai-api)(개방형 API Facade), 둘의 인증을 맡을 [Keycloak](https://github.com/keycloak/keycloak)을 다룹니다. 다른 구성요소는 서비스 목록에 추가하는 방식으로 늘립니다.
+`aimcmp`는 한 호스트에서 AI-MCMP 구성요소를 Docker Compose로 설치하고, 상태를 확인하고, 제거합니다. 지금은 [AI-Web](https://github.com/cloud-barista/ai-ui/tree/main/ai-web)(통합 활용 포털), [AI-API](https://github.com/cloud-barista/ai-ui/tree/main/ai-api)(개방형 API Facade), 둘의 인증을 맡는 [Keycloak](https://github.com/keycloak/keycloak)을 다룹니다. 다른 구성요소는 서비스 목록에 추가하는 방식으로 늘립니다.
 
 ## 명령
 
@@ -80,11 +80,13 @@ read -rs PW && printf '%s' "$PW" | aimcmp admin set-password --password-stdin
 
 ## Keycloak
 
-처음 기동할 때 `ai-mcmp` realm을 가져옵니다. 역할은 `admin` · `operator` · `developer`이고, 클라이언트는 `portal`(인가 코드 + PKCE), `cli`(디바이스 플로우), `ai-api`(서비스 계정), `agent`(서비스 계정)입니다. 로그인 이벤트와 관리 이벤트를 기록합니다. `ai-mcmp` realm이 응답해야 Keycloak 서비스를 healthy로 봅니다.
+처음 기동할 때 `ai-mcmp` realm을 가져옵니다. 역할은 `admin` · `operator` · `developer`이고, 클라이언트는 `portal`(인가 코드 + PKCE), `cli`(디바이스 플로우, 예약만 해 두었고 `aimcmp`는 아직 로그인에 쓰지 않음), `ai-api`(서비스 계정), `agent`(서비스 계정)입니다. 로그인 이벤트와 관리 이벤트를 기록합니다. `ai-mcmp` realm이 응답해야 Keycloak 서비스를 healthy로 봅니다.
 
 첫 포털 관리자는 `ai-mcmp` realm에 Keycloak 콘솔 관리자와 같은 이름과 비밀번호(`aimcmp credentials --reveal`)로 만들어집니다. 이 계정으로 포털에 로그인한 뒤 다른 사용자에게 역할을 부여합니다.
 
 `ai-api` 클라이언트는 AI-API가 역할과 사용자를 관리하고 감사 로그를 읽을 때 쓰는 서비스 계정입니다. 시크릿은 `.env`에 자동 생성되고 `aimcmp install`이 Keycloak과 AI-API에 전달하므로 직접 설정할 것은 없습니다. AI-API는 `/v1/status`를 뺀 모든 요청에서 유효한 토큰과 해당 경로를 허용하는 역할을 검사합니다.
+
+로그인 화면은 `aimcmp` 테마(좌우 분할, 한국어 · 영어)를 씁니다. `aimcmp install`이 compose 파일 옆에 테마를 쓰고 Keycloak에 붙입니다. 포털 로그인은 브라우저가 `localhost`에서 http로 접속할 때 동작하며, 다른 주소에서는 세션 쿠키 때문에 https가 필요합니다.
 
 realm은 한 번만 가져옵니다. `MCMP_WEB_URL`과 `MCMP_AIAPI_CLIENT_SECRET`은 그때 채워지므로, 나중에 바꾸려면 먼저 `aimcmp uninstall --purge`를 실행해야 합니다.
 
