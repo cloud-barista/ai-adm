@@ -114,8 +114,17 @@ services:
       BFF_MODE: api
       AIAPI_URL: http://ai-api:8081
       NS_ID: ${MCMP_NS_ID:?}
+      BFF_AUTH_MODE: ${MCMP_AUTH_MODE:?}
+      BFF_AUTH_ISSUER: ${MCMP_KEYCLOAK_URL:?}/realms/ai-mcmp
+      # The realm is read over the compose network; it answers with the
+      # browser address as issuer (KC_HOSTNAME_BACKCHANNEL_DYNAMIC).
+      BFF_AUTH_DISCOVERY_URL: http://keycloak:8080/realms/ai-mcmp
+      BFF_AUTH_CLIENT_ID: portal
+      BFF_PUBLIC_URL: ${MCMP_WEB_URL:?}
     depends_on:
       ai-api:
+        condition: service_healthy
+      keycloak:
         condition: service_healthy
 
 volumes:
