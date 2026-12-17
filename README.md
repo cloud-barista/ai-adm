@@ -47,6 +47,23 @@ Build `ai-api` and `ai-web` from the Dockerfiles in [ai-ui](https://github.com/c
 
 To reach a remote host from a browser, forward both ports so the addresses stay `localhost`: `ssh -N -L 8080:localhost:8080 -L 8180:localhost:8180 <user>@<host>`.
 
+### Installing Docker at a fixed version
+
+`aimcmp` was verified with Docker Engine 29.5.2 and Docker Compose 5.4.0 (the `docker compose` plugin, Compose v2 line). On Ubuntu or Debian, add Docker's apt repository by following the [official steps](https://docs.docker.com/engine/install/ubuntu/) and install fixed versions instead of the latest:
+
+```bash
+apt-cache madison docker-ce | head              # pick the exact version string for your release
+apt-cache madison docker-compose-plugin | head
+VER_ENGINE=<version string from the first list, e.g. 5:29.5.2-1~ubuntu.24.04~noble>
+VER_COMPOSE=<version string from the second list, e.g. 5.4.0-1~ubuntu.24.04~noble>
+sudo apt-get install -y docker-ce=$VER_ENGINE docker-ce-cli=$VER_ENGINE containerd.io docker-buildx-plugin docker-compose-plugin=$VER_COMPOSE
+sudo apt-mark hold docker-ce docker-ce-cli docker-compose-plugin   # keep apt upgrade from moving them
+sudo usermod -aG docker $USER                    # then log in again
+docker version && docker compose version
+```
+
+The version strings above are examples; use the ones `apt-cache madison` prints for your release. A host without internet access needs the `.deb` files for the same versions copied in and installed with `dpkg -i`.
+
 ## Quick start
 
 ```bash

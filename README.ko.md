@@ -47,6 +47,23 @@ AI-MCMP 커뮤니티 AI-ADM 프레임워크 팀이 개발하는 AI-MCMP 관리 C
 
 원격 호스트를 브라우저로 볼 때는 주소가 `localhost`로 유지되도록 두 포트를 함께 전달합니다: `ssh -N -L 8080:localhost:8080 -L 8180:localhost:8180 <사용자>@<호스트>`
 
+### Docker를 버전 고정으로 설치하기
+
+`aimcmp`는 Docker Engine 29.5.2, Docker Compose 5.4.0(`docker compose` 플러그인, Compose v2 계열)으로 확인했습니다. Ubuntu · Debian에서는 [공식 안내](https://docs.docker.com/engine/install/ubuntu/)대로 Docker apt 저장소를 추가한 뒤, 최신 대신 고정 버전으로 설치합니다.
+
+```bash
+apt-cache madison docker-ce | head              # 내 배포판에 맞는 정확한 버전 문자열 확인
+apt-cache madison docker-compose-plugin | head
+VER_ENGINE=<첫 목록의 버전 문자열, 예: 5:29.5.2-1~ubuntu.24.04~noble>
+VER_COMPOSE=<둘째 목록의 버전 문자열, 예: 5.4.0-1~ubuntu.24.04~noble>
+sudo apt-get install -y docker-ce=$VER_ENGINE docker-ce-cli=$VER_ENGINE containerd.io docker-buildx-plugin docker-compose-plugin=$VER_COMPOSE
+sudo apt-mark hold docker-ce docker-ce-cli docker-compose-plugin   # apt upgrade로 버전이 바뀌지 않게 고정
+sudo usermod -aG docker $USER                    # 이후 다시 로그인
+docker version && docker compose version
+```
+
+위 버전 문자열은 예시이므로 `apt-cache madison`이 출력하는 값을 씁니다. 인터넷이 안 되는 호스트는 같은 버전의 `.deb` 파일을 옮겨 `dpkg -i`로 설치합니다.
+
 ## 시작하기
 
 ```bash
