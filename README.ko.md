@@ -93,7 +93,7 @@ scp bin/aimcmp-linux-amd64 <사용자>@<호스트>:~/aimcmp && ssh <사용자>@<
 
 대상에서 `uname -m`이 `x86_64`면 `amd64`, `aarch64`면 `arm64`입니다.
 
-호스트에는 AI-Web만 열립니다(`http://localhost:8080`, Keycloak은 `8180`). AI-API는 다른 컨테이너에서만 접근할 수 있습니다.
+호스트에는 AI-Web만 열립니다(`http://localhost:8080`, Keycloak은 `8180`). `127.0.0.1`에서만 듣기 때문에 네트워크에서는 접근되지 않습니다. AI-API는 다른 컨테이너에서만 접근할 수 있습니다.
 
 ## 설정
 
@@ -103,6 +103,7 @@ scp bin/aimcmp-linux-amd64 <사용자>@<호스트>:~/aimcmp && ssh <사용자>@<
 | --- | --- |
 | `MCMP_*_IMAGE` | 서비스별 이미지 |
 | `MCMP_WEB_PORT`, `MCMP_KEYCLOAK_PORT` | 호스트 포트 |
+| `MCMP_BIND_ADDR` | 호스트 포트가 듣는 주소. 기본값 `127.0.0.1`은 호스트 자신(과 SSH 터널)에서만 접근되게 합니다. `0.0.0.0`은 네트워크에 열리므로 https와 출발지를 제한한 방화벽 규칙이 함께 필요합니다. |
 | `MCMP_KEYCLOAK_URL` | 브라우저가 Keycloak에 접속하는 주소. 토큰의 발급자(issuer)가 이 주소로 찍히므로, SSH 터널로 접속하는 호스트에서는 터널 주소로 맞춥니다. |
 | `MCMP_WEB_URL` | 브라우저가 포털에 접속하는 주소. 로그인 후 돌아오는 주소이므로, SSH 터널로 접속하는 호스트에서는 터널 주소로 맞춥니다. |
 | `MCMP_AUTH_MODE` | `jwt`(기본, 로그인 필요) 또는 `off`(AI-API가 아무것도 검사하지 않음) |

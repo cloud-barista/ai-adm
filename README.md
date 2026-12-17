@@ -93,7 +93,7 @@ scp bin/aimcmp-linux-amd64 <user>@<host>:~/aimcmp && ssh <user>@<host> chmod +x 
 
 `uname -m` on the target prints `x86_64` for `amd64` and `aarch64` for `arm64`.
 
-Only AI-Web is published on the host (`http://localhost:8080`; Keycloak on `8180`). AI-API is reachable from the other containers only.
+Only AI-Web is published on the host (`http://localhost:8080`; Keycloak on `8180`), on `127.0.0.1` so that nothing is reachable from the network. AI-API is reachable from the other containers only.
 
 ## Settings
 
@@ -103,6 +103,7 @@ Only AI-Web is published on the host (`http://localhost:8080`; Keycloak on `8180
 | --- | --- |
 | `MCMP_*_IMAGE` | Image of each service |
 | `MCMP_WEB_PORT`, `MCMP_KEYCLOAK_PORT` | Host ports |
+| `MCMP_BIND_ADDR` | Address the host ports listen on. The default `127.0.0.1` makes them reachable from the host itself (and through an SSH tunnel) only; `0.0.0.0` opens them to the network, which also needs https and a firewall rule that limits the source. |
 | `MCMP_KEYCLOAK_URL` | Address the browser uses for Keycloak. Tokens carry it as their issuer, so on a host reached through an SSH tunnel set it to the tunnel address. |
 | `MCMP_WEB_URL` | Address the browser uses for the portal. It is the sign-in redirect target; set it to the tunnel address on a host reached through an SSH tunnel. |
 | `MCMP_AUTH_MODE` | `jwt` (default, sign-in required) or `off` (AI-API checks nothing) |

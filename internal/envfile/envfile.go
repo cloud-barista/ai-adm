@@ -52,7 +52,8 @@ func Ensure(path string) (created bool, err error) {
 	for _, s := range stack.Services() {
 		fmt.Fprintf(&b, "%s=%s\n", s.ImageKey, s.Image)
 	}
-	b.WriteString("\n# Host ports\n")
+	b.WriteString("\n# Host ports. They listen on this address only; 127.0.0.1 keeps them off the network\n# (reach them through an SSH tunnel). 0.0.0.0 opens them to every network the host is on.\n")
+	b.WriteString("MCMP_BIND_ADDR=127.0.0.1\n")
 	fmt.Fprintf(&b, "MCMP_WEB_PORT=%s\n", DefaultWebPort)
 	fmt.Fprintf(&b, "MCMP_KEYCLOAK_PORT=%s\n", DefaultKeycloakPort)
 	b.WriteString("\n# Keycloak. The URL is the address the browser uses, because tokens carry it as issuer.\n")

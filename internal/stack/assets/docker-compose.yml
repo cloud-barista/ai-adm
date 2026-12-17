@@ -52,7 +52,7 @@ services:
       AIMCMP_ADMIN_USER: ${MCMP_KEYCLOAK_ADMIN:?}
       AIMCMP_ADMIN_PASSWORD: ${MCMP_KEYCLOAK_ADMIN_PASSWORD:?}
     ports:
-      - "${MCMP_KEYCLOAK_PORT:?}:8080"
+      - "${MCMP_BIND_ADDR:-127.0.0.1}:${MCMP_KEYCLOAK_PORT:?}:8080"
     volumes:
       - ./realm-ai-mcmp.json:/opt/keycloak/data/import/realm-ai-mcmp.json:ro
       - ./themes/aimcmp:/opt/keycloak/themes/aimcmp:ro
@@ -110,7 +110,7 @@ services:
     pull_policy: never
     restart: unless-stopped
     ports:
-      - "${MCMP_WEB_PORT:?}:8080"
+      - "${MCMP_BIND_ADDR:-127.0.0.1}:${MCMP_WEB_PORT:?}:8080"
     environment:
       BFF_MODE: api
       AIAPI_URL: http://ai-api:8081
