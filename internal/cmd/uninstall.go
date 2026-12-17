@@ -2,7 +2,9 @@ package cmd
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
+	"io"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -26,7 +28,10 @@ func (a *App) uninstallCmd() *cobra.Command {
 			}
 			if purge && !yes {
 				fmt.Fprint(a.Out, "--purge deletes the Keycloak database (users, roles). Type yes to continue: ")
-				line, _ := bufio.NewReader(a.In).ReadString('\n')
+				line, err := bufio.NewReader(a.In).ReadString('\n')
+				if err != nil && !errors.Is(err, io.EOF) {
+					return fmt.Errorf("read confirmation: %w", err)
+				}
 				if strings.TrimSpace(line) != "yes" {
 					return &preflight.ValidationError{Problems: []string{"Purge cancelled"}}
 				}

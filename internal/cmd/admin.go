@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
+	"io"
 	"path/filepath"
 	"strings"
 
@@ -34,7 +35,10 @@ func (a *App) adminCmd() *cobra.Command {
 			if !fromStdin {
 				return &preflight.ValidationError{Problems: []string{"Give the new password on standard input with --password-stdin"}}
 			}
-			line, _ := bufio.NewReader(a.In).ReadString('\n')
+			line, err := bufio.NewReader(a.In).ReadString('\n')
+			if err != nil && !errors.Is(err, io.EOF) {
+				return fmt.Errorf("read the new password: %w", err)
+			}
 			newPassword := strings.TrimRight(line, "\r\n")
 			if len(newPassword) < minPasswordLength {
 				return &preflight.ValidationError{Problems: []string{fmt.Sprintf("Password must be at least %d characters", minPasswordLength)}}

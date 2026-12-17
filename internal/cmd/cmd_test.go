@@ -41,7 +41,9 @@ func (f *fake) Run(_ context.Context, c runner.Cmd) error {
 		}
 	case strings.Contains(line, " ps "):
 		if c.Stdout != nil {
-			c.Stdout.Write([]byte(f.psJSON))
+			if _, err := c.Stdout.Write([]byte(f.psJSON)); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
@@ -216,9 +218,15 @@ func TestUninstallNothingInstalled(t *testing.T) {
 
 func TestImagesLoad(t *testing.T) {
 	d := t.TempDir()
-	os.WriteFile(filepath.Join(d, "a.tar"), nil, 0o644)
-	os.WriteFile(filepath.Join(d, "b.tar.gz"), nil, 0o644)
-	os.WriteFile(filepath.Join(d, "note.txt"), nil, 0o644)
+	if err := os.WriteFile(filepath.Join(d, "a.tar"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(d, "b.tar.gz"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(d, "note.txt"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
 	f := &fake{}
 	if _, err := run(t, f, "", "images", "load", d); err != nil {
 		t.Fatal(err)
@@ -246,5 +254,46 @@ func TestInstallStopsWhenDockerCannotSeeDir(t *testing.T) {
 	}
 	if f.ran(" up ") {
 		t.Fatal("must not start the stack when the directory is not visible")
+	}
+}
+
+// errReader fails every read.
+type errReader struct{}
+
+func (errReader) Read([]byte) (int, error) { return 0, errors.New("broken input") }
+
+func TestPromptReadErrorsAreReported(t *testing.T) {
+	dir := t.TempDir()
+	f := &fake{psJSON: allUp}
+	if _, err := run(t, f, "", "--dir", dir, "install"); err != nil {
+		t.Fatal(err)
+	}
+	var out, errb bytes.Buffer
+	app := &App{Runner: f, In: errReader{}, Out: &out, Err: &errb}
+	root := New(app)
+	root.SetArgs([]string{"--dir", dir, "uninstall", "--purge"})
+	err := root.ExecuteContext(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "read confirmation") {
+		t.Fatalf("want a read error, got %v", err)
+	}
+	if f.ran("--volumes") {
+		t.Fatal("must not purge when the confirmation cannot be read")
+	}
+}
+
+func TestImagesListBeforeInstallUsesBuiltInNames(t *testing.T) {
+	out, err := run(t, &fake{}, "", "--dir", t.TempDir(), "images", "list")
+	if err != nil || !strings.Contains(out, "ai-api:local") {
+		t.Fatalf("images list before install: %v\n%s", err, out)
+	}
+}
+
+func TestImagesListReportsUnreadableEnv(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, ".env"), 0o755); err != nil { // a directory cannot be read as a file
+		t.Fatal(err)
+	}
+	if _, err := run(t, &fake{}, "", "--dir", dir, "images", "list"); err == nil {
+		t.Fatal("an unreadable .env must be reported, not replaced by defaults")
 	}
 }

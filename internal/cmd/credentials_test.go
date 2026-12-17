@@ -63,26 +63,34 @@ func keycloakStub(t *testing.T, current string) (*httptest.Server, *string) {
 	var newPassword string
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /realms/master/protocol/openid-connect/token", func(w http.ResponseWriter, r *http.Request) {
-		r.ParseForm()
+		if err := r.ParseForm(); err != nil {
+			t.Error(err)
+		}
 		if r.Form.Get("password") != current {
 			http.Error(w, `{"error":"invalid_grant"}`, http.StatusUnauthorized)
 			return
 		}
-		w.Write([]byte(`{"access_token":"tok"}`))
+		if _, err := w.Write([]byte(`{"access_token":"tok"}`)); err != nil {
+			t.Error(err)
+		}
 	})
 	mux.HandleFunc("GET /admin/realms/master/users", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer tok" {
 			http.Error(w, "", http.StatusUnauthorized)
 			return
 		}
-		w.Write([]byte(`[{"id":"u1"}]`))
+		if _, err := w.Write([]byte(`[{"id":"u1"}]`)); err != nil {
+			t.Error(err)
+		}
 	})
 	mux.HandleFunc("PUT /admin/realms/master/users/u1/reset-password", func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			Value     string `json:"value"`
 			Temporary bool   `json:"temporary"`
 		}
-		json.NewDecoder(r.Body).Decode(&body)
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Error(err)
+		}
 		if body.Temporary {
 			t.Error("password must not be temporary")
 		}

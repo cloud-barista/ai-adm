@@ -56,7 +56,7 @@ func (c *Client) SetAdminPassword(ctx context.Context, user, currentPassword, ne
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode/100 != 2 {
-		return fmt.Errorf("Keycloak refused the new password (HTTP %d)", resp.StatusCode)
+		return fmt.Errorf("the Keycloak server refused the new password (HTTP %d)", resp.StatusCode)
 	}
 	return nil
 }
@@ -78,7 +78,7 @@ func (c *Client) token(ctx context.Context, user, password string) (string, erro
 		return "", ErrCredentials
 	}
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("Keycloak not ready (HTTP %d)", resp.StatusCode)
+		return "", fmt.Errorf("the Keycloak server is not ready (HTTP %d)", resp.StatusCode)
 	}
 	var out struct {
 		AccessToken string `json:"access_token"`

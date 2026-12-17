@@ -1,0 +1,14 @@
+version: "2"
+linters:
+  settings:
+    errcheck:
+      # Output to the user's terminal, closing read-only handles and removing a
+      # temp file in a defer have nothing useful to do on failure. Writes that
+      # matter (envfile temp file) are checked explicitly.
+      exclude-functions:
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln
+        - (io.Closer).Close
+        - (*os.File).Close
+        - os.Remove

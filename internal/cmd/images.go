@@ -1,7 +1,9 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -26,9 +28,16 @@ func (a *App) imagesCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			// Before the first install there is no .env, and the built-in image
+			// names are exactly what the user needs to prepare. Any other read
+			// error is reported.
 			env := map[string]string{}
-			if e, err := envfile.Read(filepath.Join(dir, stack.EnvFile)); err == nil {
+			e, err := envfile.Read(filepath.Join(dir, stack.EnvFile))
+			switch {
+			case err == nil:
 				env = e
+			case !errors.Is(err, fs.ErrNotExist):
+				return err
 			}
 			imgs := preflight.Images(env)
 			w := tabwriter.NewWriter(a.Out, 0, 4, 2, ' ', 0)
