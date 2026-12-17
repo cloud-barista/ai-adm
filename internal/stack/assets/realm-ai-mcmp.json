@@ -1,0 +1,51 @@
+{
+  "realm": "ai-mcmp",
+  "enabled": true,
+  "displayName": "AI-MCMP",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "eventsEnabled": true,
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": false,
+  "roles": {
+    "realm": [
+      { "name": "admin", "description": "Platform settings, users and roles, every project" },
+      { "name": "operator", "description": "Operate permitted resources and services" },
+      { "name": "developer", "description": "Develop and deploy in the member project" }
+    ]
+  },
+  "defaultRole": { "name": "default-roles-ai-mcmp" },
+  "clients": [
+    {
+      "clientId": "portal",
+      "name": "AI-MCMP portal",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "attributes": { "pkce.code.challenge.method": "S256" },
+      "redirectUris": ["http://localhost:8080/*"],
+      "webOrigins": ["+"]
+    },
+    {
+      "clientId": "cli",
+      "name": "mcmp CLI",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "attributes": { "oauth2.device.authorization.grant.enabled": "true" }
+    },
+    {
+      "clientId": "agent",
+      "name": "AI agents and third-party systems",
+      "enabled": true,
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    }
+  ]
+}

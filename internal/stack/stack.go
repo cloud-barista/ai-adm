@@ -1,0 +1,59 @@
+// Package stack describes the services aimcmp brings up and carries the compose
+// files that start them. The service list and image defaults live here only;
+// the generated .env and the compose file take them from this package.
+package stack
+
+import (
+	"embed"
+	"fmt"
+	"os"
+	"path/filepath"
+)
+
+//go:embed assets/docker-compose.yml assets/realm-ai-mcmp.json
+var assets embed.FS
+
+// ProjectName is the compose project every aimcmp command works on.
+const ProjectName = "aimcmp"
+
+// Files written into the working directory.
+const (
+	ComposeFile = "docker-compose.yml"
+	RealmFile   = "realm-ai-mcmp.json"
+	EnvFile     = ".env"
+)
+
+// Service is one compose service aimcmp manages.
+type Service struct {
+	Name     string // compose service name
+	ImageKey string // .env key holding its image reference
+	Image    string // default image reference
+}
+
+// Services lists the managed services in start order.
+func Services() []Service {
+	return []Service{
+		{Name: "keycloak-db", ImageKey: "MCMP_POSTGRES_IMAGE", Image: "postgres:16-alpine"},
+		{Name: "keycloak", ImageKey: "MCMP_KEYCLOAK_IMAGE", Image: "quay.io/keycloak/keycloak:26.8.3"},
+		{Name: "ai-api", ImageKey: "MCMP_AIAPI_IMAGE", Image: "ai-api:local"},
+		{Name: "ai-web", ImageKey: "MCMP_AIWEB_IMAGE", Image: "ai-web:local"},
+	}
+}
+
+// WriteAssets writes the compose file and the realm file into dir. Existing
+// files are replaced so a newer aimcmp always installs its own definition.
+func WriteAssets(dir string) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return fmt.Errorf("create work directory: %w", err)
+	}
+	for _, name := range []string{ComposeFile, RealmFile} {
+		b, err := assets.ReadFile("assets/" + name)
+		if err != nil {
+			return fmt.Errorf("read embedded %s: %w", name, err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), b, 0o644); err != nil {
+			return fmt.Errorf("write %s: %w", name, err)
+		}
+	}
+	return nil
+}
