@@ -1,0 +1,226 @@
+/* AI-MCMP sign-in pages: split layout, brand panel on the left. */
+/* Same web font as the portal; falls back to system fonts when offline. */
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap");
+:root {
+  --aimcmp-navy: #0a1326;
+  --aimcmp-blue: #1d4ed8;
+  --aimcmp-border: #d4d9e1;
+  --aimcmp-muted: #5b6474;
+}
+
+html, body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "IBM Plex Sans KR", system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif;
+  color: #111827;
+  background: #f4f6f9;
+}
+
+.aimcmp-shell {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  min-height: 100vh;
+}
+
+/* ---- brand panel ---- */
+.aimcmp-brand {
+  position: relative;
+  overflow: hidden;
+  color: #fff;
+  padding: 56px 64px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  background:
+    radial-gradient(ellipse 70% 55% at 30% 25%, rgba(37, 99, 235, .38), transparent 70%),
+    linear-gradient(180deg, #0f1e3a, #0a1326);
+}
+.aimcmp-brand::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, .07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, .07) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(ellipse at 30% 30%, #000 25%, transparent 75%);
+  mask-image: radial-gradient(ellipse at 30% 30%, #000 25%, transparent 75%);
+}
+.aimcmp-brand > * { position: relative; }
+
+.aimcmp-brandmark {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.aimcmp-tile {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 24px rgba(2, 6, 23, .4);
+}
+.aimcmp-tile img {
+  display: block;
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+.aimcmp-name {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -.3px;
+  line-height: 1;
+}
+
+.aimcmp-hero {
+  /* headline centered vertically in the panel */
+  margin-top: auto;
+  margin-bottom: auto;
+}
+.aimcmp-hero h2 {
+  margin: 0;
+  font-size: 40px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -1px;
+  color: #fff;
+  word-break: keep-all;
+}
+.aimcmp-hero h2 em {
+  font-style: normal;
+  background: linear-gradient(90deg, #c7d2fe, #93c5fd);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ---- sign-in side ---- */
+.aimcmp-side {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  background: #f4f6f9;
+}
+.aimcmp-lang {
+  position: absolute;
+  top: 24px;
+  right: 28px;
+}
+.aimcmp-lang select {
+  font: inherit;
+  font-size: 13px;
+  color: var(--aimcmp-muted);
+  border: 1px solid var(--aimcmp-border);
+  background: #fff;
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+.aimcmp-main {
+  width: 100%;
+  max-width: 400px;
+}
+.aimcmp-title {
+  margin: 0 0 24px;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -.5px;
+}
+
+/* ---- Keycloak form elements ---- */
+.aimcmp-body .pf-v5-c-form__group,
+.aimcmp-body .pf-v5-c-form__group-control { margin: 0; }
+.aimcmp-body .pf-v5-c-form { display: grid; gap: 18px; }
+.aimcmp-body .pf-v5-c-form__label-text,
+.aimcmp-body .pf-v5-c-form__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #111827;
+}
+.aimcmp-body .pf-v5-c-form__label { display: block; margin-bottom: 6px; }
+
+/* The wrapper span carries the border; the stock underline is removed. */
+.aimcmp-body .pf-v5-c-form-control,
+.aimcmp-body .pf-v5-c-form-control::before,
+.aimcmp-body .pf-v5-c-form-control::after {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: 0;
+}
+.aimcmp-body .pf-v5-c-form-control::before,
+.aimcmp-body .pf-v5-c-form-control::after { display: none; }
+.aimcmp-body .pf-v5-c-form-control { padding: 0; width: 100%; }
+.aimcmp-body .pf-v5-c-form-control input,
+.aimcmp-body .pf-v5-c-form-control select,
+.aimcmp-body input[type="text"],
+.aimcmp-body input[type="password"],
+.aimcmp-body input[type="email"] {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  font: inherit;
+  color: #111827;
+  background: #fff;
+  border: 1px solid var(--aimcmp-border);
+  border-radius: 10px;
+}
+.aimcmp-body .pf-v5-c-form-control input:focus,
+.aimcmp-body input:focus {
+  outline: 2px solid var(--aimcmp-blue);
+  outline-offset: -1px;
+  border-color: transparent;
+}
+.aimcmp-body .pf-v5-c-input-group { display: flex; gap: 0; }
+.aimcmp-body .pf-v5-c-input-group .pf-v5-c-form-control { flex: 1; }
+.aimcmp-body .pf-v5-c-input-group .pf-v5-c-form-control input { border-radius: 10px 0 0 10px; }
+.aimcmp-body .pf-v5-c-input-group .pf-v5-c-button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: #fff;
+  color: var(--aimcmp-muted);
+  border: 1px solid var(--aimcmp-border);
+  border-left: 0;
+  border-radius: 0 10px 10px 0;
+}
+.aimcmp-body .pf-v5-c-input-group .pf-v5-c-button::after { display: none; }
+
+.aimcmp-body .pf-v5-c-button.pf-m-primary {
+  width: 100%;
+  height: 46px;
+  margin-top: 6px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--aimcmp-blue);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: 0 6px 16px rgba(29, 78, 216, .28);
+}
+.aimcmp-body .pf-v5-c-button.pf-m-primary:hover { background: #1e40af; }
+.aimcmp-body .pf-v5-c-button.pf-m-secondary {
+  border-radius: 10px;
+  height: 44px;
+}
+.aimcmp-body a { color: var(--aimcmp-blue); text-decoration: none; }
+.aimcmp-body a:hover { text-decoration: underline; }
+.aimcmp-body .pf-v5-c-alert { margin-bottom: 18px; border-radius: 10px; }
+.aimcmp-more { margin-top: 18px; font-size: 13px; color: var(--aimcmp-muted); }
+.aimcmp-info:empty,
+.aimcmp-foot:empty { display: none; }
+
+@media (max-width: 900px) {
+  .aimcmp-shell { grid-template-columns: 1fr; }
+  .aimcmp-brand { padding: 28px 24px; }
+  .aimcmp-hero { display: none; }
+  .aimcmp-side { padding: 56px 20px 32px; align-items: flex-start; }
+}

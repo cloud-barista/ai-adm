@@ -55,6 +55,7 @@ services:
       - "${MCMP_KEYCLOAK_PORT:?}:8080"
     volumes:
       - ./realm-ai-mcmp.json:/opt/keycloak/data/import/realm-ai-mcmp.json:ro
+      - ./themes/aimcmp:/opt/keycloak/themes/aimcmp:ro
     depends_on:
       keycloak-db:
         condition: service_healthy

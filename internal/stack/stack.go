@@ -6,11 +6,13 @@ package stack
 import (
 	"embed"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
-//go:embed assets/docker-compose.yml assets/realm-ai-mcmp.json
+//go:embed assets/docker-compose.yml assets/realm-ai-mcmp.json assets/themes
 var assets embed.FS
 
 // ProjectName is the compose project every aimcmp command works on.
@@ -20,7 +22,9 @@ const ProjectName = "aimcmp"
 const (
 	ComposeFile = "docker-compose.yml"
 	RealmFile   = "realm-ai-mcmp.json"
-	EnvFile     = ".env"
+	// ThemesDir holds the Keycloak themes (the AI-MCMP sign-in pages).
+	ThemesDir = "themes"
+	EnvFile   = ".env"
 )
 
 // Service is one compose service aimcmp manages.
@@ -40,8 +44,9 @@ func Services() []Service {
 	}
 }
 
-// WriteAssets writes the compose file and the realm file into dir. Existing
-// files are replaced so a newer aimcmp always installs its own definition.
+// WriteAssets writes the compose file, the realm file and the Keycloak themes
+// into dir. Existing files are replaced so a newer aimcmp always installs its
+// own definition.
 func WriteAssets(dir string) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("create work directory: %w", err)
@@ -55,5 +60,30 @@ func WriteAssets(dir string) error {
 			return fmt.Errorf("write %s: %w", name, err)
 		}
 	}
-	return nil
+	return writeTree(dir, "assets/"+ThemesDir)
+}
+
+// writeTree copies the embedded directory root (under assets/) to the same
+// relative path below dir.
+func writeTree(dir, root string) error {
+	return fs.WalkDir(assets, root, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return fmt.Errorf("read embedded %s: %w", p, err)
+		}
+		dst := filepath.Join(dir, strings.TrimPrefix(p, "assets/"))
+		if d.IsDir() {
+			if err := os.MkdirAll(dst, 0o755); err != nil {
+				return fmt.Errorf("create %s: %w", dst, err)
+			}
+			return nil
+		}
+		b, err := assets.ReadFile(p)
+		if err != nil {
+			return fmt.Errorf("read embedded %s: %w", p, err)
+		}
+		if err := os.WriteFile(dst, b, 0o644); err != nil {
+			return fmt.Errorf("write %s: %w", dst, err)
+		}
+		return nil
+	})
 }
