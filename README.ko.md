@@ -75,6 +75,15 @@ go build -o bin/aimcmp ./cmd/aimcmp
 ./bin/aimcmp uninstall                # 데이터까지 지우려면 --purge
 ```
 
+설치할 호스트에는 Go가 필요 없습니다. 다른 PC에서 대상 CPU에 맞게 빌드해 복사하면 됩니다. compose 파일, realm, 로그인 테마는 바이너리에 들어 있습니다.
+
+```bash
+make build-linux ARCH=amd64     # 또는 ARCH=arm64. bin/aimcmp-linux-amd64가 만들어집니다
+scp bin/aimcmp-linux-amd64 <사용자>@<호스트>:~/aimcmp && ssh <사용자>@<호스트> chmod +x ~/aimcmp
+```
+
+대상에서 `uname -m`이 `x86_64`면 `amd64`, `aarch64`면 `arm64`입니다.
+
 호스트에는 AI-Web만 열립니다(`http://localhost:8080`, Keycloak은 `8180`). AI-API는 다른 컨테이너에서만 접근할 수 있습니다.
 
 ## 설정

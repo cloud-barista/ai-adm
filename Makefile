@@ -1,5 +1,5 @@
 # Common tasks for aimcmp (make help)
-.PHONY: help build test vet lint licenses clean
+.PHONY: help build build-linux test vet lint licenses clean
 
 BIN := bin/aimcmp
 
@@ -8,6 +8,10 @@ help: ## Show the targets
 
 build: ## Build bin/aimcmp
 	go build -o $(BIN) ./cmd/aimcmp
+
+ARCH ?= amd64
+build-linux: ## Build a static Linux binary for another host (ARCH=amd64|arm64)
+	GOOS=linux GOARCH=$(ARCH) CGO_ENABLED=0 go build -o bin/aimcmp-linux-$(ARCH) ./cmd/aimcmp
 
 test: ## Run the unit tests
 	go test ./...

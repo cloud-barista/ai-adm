@@ -75,6 +75,15 @@ go build -o bin/aimcmp ./cmd/aimcmp
 ./bin/aimcmp uninstall                # add --purge to delete the data as well
 ```
 
+The target host does not need Go. Build the binary on another machine for the target's CPU and copy it over; it carries the compose file, the realm and the sign-in theme:
+
+```bash
+make build-linux ARCH=amd64     # or ARCH=arm64; writes bin/aimcmp-linux-amd64
+scp bin/aimcmp-linux-amd64 <user>@<host>:~/aimcmp && ssh <user>@<host> chmod +x ~/aimcmp
+```
+
+`uname -m` on the target prints `x86_64` for `amd64` and `aarch64` for `arm64`.
+
 Only AI-Web is published on the host (`http://localhost:8080`; Keycloak on `8180`). AI-API is reachable from the other containers only.
 
 ## Settings
