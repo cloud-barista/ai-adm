@@ -1,0 +1,133 @@
+# AI-MCMP stack started by `aimcmp install`. aimcmp writes this file and a .env
+# next to it; every value below comes from that .env, so edit the .env and run
+# `aimcmp install` again to change a setting.
+#
+# Images are never pulled; load them first with `aimcmp images load`. Only
+# ai-web is published on the host. ai-api is reachable from the other
+# containers only.
+name: aimcmp
+
+services:
+  keycloak-db:
+    image: ${MCMP_POSTGRES_IMAGE:?}
+    pull_policy: missing
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${MCMP_KEYCLOAK_DB_PASSWORD:?}
+    volumes:
+      - keycloak-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  keycloak:
+    image: ${MCMP_KEYCLOAK_IMAGE:?}
+    pull_policy: missing
+    restart: unless-stopped
+    command: ["start", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${MCMP_KEYCLOAK_DB_PASSWORD:?}
+      # Tokens carry this address as their issuer, so it must be the address
+      # the browser uses (an SSH tunnel address on the integration VM).
+      KC_HOSTNAME: ${MCMP_KEYCLOAK_URL:?}
+      # Containers reach Keycloak by its service name; that address must be
+      # accepted for server-to-server calls while tokens keep the browser address.
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${MCMP_KEYCLOAK_ADMIN:?}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${MCMP_KEYCLOAK_ADMIN_PASSWORD:?}
+      # Filled into the ${AIMCMP_*} placeholders of the realm file at import.
+      # The import runs once, so a later change needs `aimcmp uninstall --purge`.
+      AIMCMP_WEB_URL: ${MCMP_WEB_URL:?}
+      AIMCMP_AIAPI_CLIENT_SECRET: ${MCMP_AIAPI_CLIENT_SECRET:?}
+      # The first portal administrator, created in the ai-mcmp realm with the
+      # same name and password as the Keycloak console administrator.
+      AIMCMP_ADMIN_USER: ${MCMP_KEYCLOAK_ADMIN:?}
+      AIMCMP_ADMIN_PASSWORD: ${MCMP_KEYCLOAK_ADMIN_PASSWORD:?}
+    ports:
+      - "${MCMP_BIND_ADDR:-127.0.0.1}:${MCMP_KEYCLOAK_PORT:?}:8080"
+    volumes:
+      - ./realm-ai-mcmp.json:/opt/keycloak/data/import/realm-ai-mcmp.json:ro
+      - ./themes/aimcmp:/opt/keycloak/themes/aimcmp:ro
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+    healthcheck:
+      # Healthy means the ai-mcmp realm answers. Keycloak bootstraps (imports
+      # the realm) on its first request, so the management /health/ready alone
+      # reports ready a moment too early. The image has no curl; ask over a
+      # plain TCP socket.
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080 &&
+          printf 'GET /realms/ai-mcmp/.well-known/openid-configuration HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          head -n 1 <&3 | grep -q ' 200 '
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
+  ai-api:
+    image: ${MCMP_AIAPI_IMAGE:?}
+    pull_policy: never
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - aiapi-data:/data
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    environment:
+      AIAPI_AUTH_MODE: ${MCMP_AUTH_MODE:?}
+      # iss of the tokens is the address the browser uses; the signing keys
+      # are fetched over the compose network.
+      AIAPI_AUTH_ISSUER: ${MCMP_KEYCLOAK_URL:?}/realms/ai-mcmp
+      AIAPI_AUTH_JWKS_URL: http://keycloak:8080/realms/ai-mcmp/protocol/openid-connect/certs
+      AIAPI_PERMISSIONS_FILE: /data/permissions.json
+      AIAPI_KEYCLOAK_URL: http://keycloak:8080
+      AIAPI_KEYCLOAK_REALM: ai-mcmp
+      AIAPI_KEYCLOAK_CLIENT_ID: ai-api
+      AIAPI_KEYCLOAK_CLIENT_SECRET: ${MCMP_AIAPI_CLIENT_SECRET:?}
+      AIAPI_MODE: ${MCMP_AIAPI_MODE:?}
+      NS_ID: ${MCMP_NS_ID:?}
+      TB_URL: ${MCMP_TB_URL:?}
+      TB_API_USERNAME: ${MCMP_TB_API_USERNAME:-}
+      TB_API_PASSWORD: ${MCMP_TB_API_PASSWORD:-}
+      AIAPP_URL: ${MCMP_AIAPP_URL:?}
+      AIAPP_AUTH_TOKEN: ${MCMP_AIAPP_AUTH_TOKEN:-}
+
+  ai-web:
+    image: ${MCMP_AIWEB_IMAGE:?}
+    pull_policy: never
+    restart: unless-stopped
+    ports:
+      - "${MCMP_BIND_ADDR:-127.0.0.1}:${MCMP_WEB_PORT:?}:8080"
+    environment:
+      BFF_MODE: api
+      AIAPI_URL: http://ai-api:8081
+      NS_ID: ${MCMP_NS_ID:?}
+      BFF_AUTH_MODE: ${MCMP_AUTH_MODE:?}
+      BFF_AUTH_ISSUER: ${MCMP_KEYCLOAK_URL:?}/realms/ai-mcmp
+      # The realm is read over the compose network; it answers with the
+      # browser address as issuer (KC_HOSTNAME_BACKCHANNEL_DYNAMIC).
+      BFF_AUTH_DISCOVERY_URL: http://keycloak:8080/realms/ai-mcmp
+      BFF_AUTH_CLIENT_ID: portal
+      BFF_PUBLIC_URL: ${MCMP_WEB_URL:?}
+    depends_on:
+      ai-api:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+volumes:
+  keycloak-db:
+  aiapi-data:

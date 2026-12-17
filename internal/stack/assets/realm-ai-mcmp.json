@@ -1,0 +1,90 @@
+{
+  "realm": "ai-mcmp",
+  "enabled": true,
+  "displayName": "AI-MCMP",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "loginTheme": "aimcmp",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["ko", "en"],
+  "defaultLocale": "ko",
+  "eventsEnabled": true,
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": false,
+  "roles": {
+    "realm": [
+      { "name": "admin", "description": "Platform settings, users and roles, every project" },
+      { "name": "operator", "description": "Operate permitted resources and services" },
+      { "name": "developer", "description": "Develop and deploy in the member project" }
+    ]
+  },
+  "defaultRole": { "name": "default-roles-ai-mcmp" },
+  "requiredActions": [
+    { "alias": "VERIFY_PROFILE", "name": "Verify Profile", "providerId": "VERIFY_PROFILE", "enabled": false, "defaultAction": false, "priority": 90 }
+  ],
+  "clients": [
+    {
+      "clientId": "portal",
+      "name": "AI-MCMP portal",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${AIMCMP_WEB_URL}/*"
+      },
+      "redirectUris": ["${AIMCMP_WEB_URL}/*"],
+      "webOrigins": ["+"]
+    },
+    {
+      "clientId": "cli",
+      "name": "aimcmp CLI",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "attributes": { "oauth2.device.authorization.grant.enabled": "true" }
+    },
+    {
+      "clientId": "ai-api",
+      "name": "AI-API role and user management",
+      "description": "Service account AI-API uses to manage roles, users and read the audit log",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${AIMCMP_AIAPI_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "defaultClientScopes": ["kc-admin-api", "basic", "roles", "profile", "email", "acr", "web-origins", "service_account"]
+    },
+    {
+      "clientId": "agent",
+      "name": "AI agents and third-party systems",
+      "enabled": true,
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    }
+  ],
+  "users": [
+    {
+      "username": "${AIMCMP_ADMIN_USER}",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "${AIMCMP_ADMIN_PASSWORD}", "temporary": false }],
+      "realmRoles": ["admin"]
+    },
+    {
+      "username": "service-account-ai-api",
+      "enabled": true,
+      "serviceAccountClientId": "ai-api",
+      "clientRoles": {
+        "realm-management": ["manage-realm", "manage-users", "query-users", "view-users", "view-events"]
+      }
+    }
+  ]
+}
