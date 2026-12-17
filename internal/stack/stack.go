@@ -31,14 +31,15 @@ const (
 type Service struct {
 	Name     string // compose service name
 	ImageKey string // .env key holding its image reference
-	Image    string // default image reference
+	Image    string // default image reference (pinned to an exact version)
+	Pullable bool   // public image that compose may pull when it is not loaded
 }
 
 // Services lists the managed services in start order.
 func Services() []Service {
 	return []Service{
-		{Name: "keycloak-db", ImageKey: "MCMP_POSTGRES_IMAGE", Image: "postgres:16-alpine"},
-		{Name: "keycloak", ImageKey: "MCMP_KEYCLOAK_IMAGE", Image: "quay.io/keycloak/keycloak:26.8.3"},
+		{Name: "keycloak-db", ImageKey: "MCMP_POSTGRES_IMAGE", Image: "postgres:16.16-alpine", Pullable: true},
+		{Name: "keycloak", ImageKey: "MCMP_KEYCLOAK_IMAGE", Image: "quay.io/keycloak/keycloak:26.8.3", Pullable: true},
 		{Name: "ai-api", ImageKey: "MCMP_AIAPI_IMAGE", Image: "ai-api:local"},
 		{Name: "ai-web", ImageKey: "MCMP_AIWEB_IMAGE", Image: "ai-web:local"},
 	}

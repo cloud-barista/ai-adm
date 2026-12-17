@@ -41,14 +41,18 @@ func (a *App) imagesCmd() *cobra.Command {
 			}
 			imgs := preflight.Images(env)
 			w := tabwriter.NewWriter(a.Out, 0, 4, 2, ' ', 0)
-			fmt.Fprintln(w, "SERVICE\tIMAGE\tLOADED")
+			fmt.Fprintln(w, "SERVICE\tIMAGE\tLOADED\tNOTE")
 			missing := 0
 			for _, s := range stack.Services() {
 				ok := preflight.Present(contextOf(c), a.Runner, imgs[s.Name])
-				if !ok {
+				note := ""
+				if !ok && s.Pullable {
+					note = "pulled on install"
+				} else if !ok {
 					missing++
+					note = "load it"
 				}
-				fmt.Fprintf(w, "%s\t%s\t%s\n", s.Name, imgs[s.Name], map[bool]string{true: "yes", false: "no"}[ok])
+				fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", s.Name, imgs[s.Name], map[bool]string{true: "yes", false: "no"}[ok], note)
 			}
 			if err := w.Flush(); err != nil {
 				return fmt.Errorf("write image list: %w", err)

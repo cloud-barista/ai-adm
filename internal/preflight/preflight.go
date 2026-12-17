@@ -1,5 +1,5 @@
 // Package preflight checks, before anything starts, that the host can run the
-// stack: Docker and Compose answer and every image is already loaded.
+// stack: Docker and Compose answer and every image that is not public is already loaded.
 package preflight
 
 import (
@@ -49,17 +49,29 @@ func Check(ctx context.Context, r runner.Runner, dir string, env map[string]stri
 	}
 	imgs := Images(env)
 	for _, s := range stack.Services() {
-		if !Present(ctx, r, imgs[s.Name]) {
+		// Public images are pulled by compose on install when they are not loaded.
+		if !s.Pullable && !Present(ctx, r, imgs[s.Name]) {
 			problems = append(problems, fmt.Sprintf("Image not loaded: %s (run `aimcmp images load <dir>`)", imgs[s.Name]))
 		}
 	}
-	if len(problems) == 0 && !visibleToDocker(ctx, r, dir, imgs[stack.Services()[0].Name]) {
+	if len(problems) == 0 && !visibleToDocker(ctx, r, dir, localImage(imgs)) {
 		problems = append(problems, fmt.Sprintf("Docker cannot see %s: choose a directory it shares (with Colima or Docker Desktop, one under your home directory) using --dir", dir))
 	}
 	if len(problems) > 0 {
 		return &ValidationError{Problems: problems}
 	}
 	return nil
+}
+
+// localImage returns an image that must already be loaded, so the mount check
+// never depends on a pull.
+func localImage(imgs map[string]string) string {
+	for _, s := range stack.Services() {
+		if !s.Pullable {
+			return imgs[s.Name]
+		}
+	}
+	return ""
 }
 
 // visibleToDocker mounts dir read-only into a throwaway container and looks for
