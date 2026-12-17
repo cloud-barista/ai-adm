@@ -39,6 +39,13 @@ Exit codes: `0` success, `1` failure or a service that is not ready, `2` the req
 
 Build `ai-api` and `ai-web` from the Dockerfiles in [ai-ui](https://github.com/cloud-barista/ai-ui), for example `docker build -t ai-api:local ai-api`.
 
+`aimcmp install` checks the four images first. If one is missing it stops before starting anything and exits with code `2`; `aimcmp images list` shows which one. Get the images into Docker in one of these ways:
+
+- On a host with internet access: `docker pull` the two public images and `docker build` the two AI-MCMP images from a clone of ai-ui.
+- On a host without internet access: build on another machine (add `--platform linux/amd64` or `linux/arm64` to match the target), run `docker save <images> | gzip > aimcmp-images.tgz`, copy the file and run `aimcmp images load aimcmp-images.tgz`. The target needs neither the ai-ui repository nor Go; the `aimcmp` binary carries the compose file, the realm and the sign-in theme.
+
+To reach a remote host from a browser, forward both ports so the addresses stay `localhost`: `ssh -N -L 8080:localhost:8080 -L 8180:localhost:8180 <user>@<host>`.
+
 ## Quick start
 
 ```bash

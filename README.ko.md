@@ -39,6 +39,13 @@ AI-MCMP 커뮤니티 AI-ADM 프레임워크 팀이 개발하는 AI-MCMP 관리 C
 
 `ai-api`와 `ai-web`은 [ai-ui](https://github.com/cloud-barista/ai-ui)의 Dockerfile로 만듭니다(예: `docker build -t ai-api:local ai-api`).
 
+`aimcmp install`은 먼저 이미지 4개를 확인합니다. 하나라도 없으면 아무것도 띄우지 않고 종료 코드 `2`로 멈추며, 어떤 이미지가 없는지는 `aimcmp images list`로 봅니다. 이미지를 Docker에 넣는 방법은 둘 중 하나입니다.
+
+- 인터넷이 되는 호스트: 공개 이미지 2개는 `docker pull`, AI-MCMP 이미지 2개는 ai-ui를 클론해서 `docker build`합니다.
+- 인터넷이 안 되는 호스트: 다른 PC에서 빌드하고(대상에 맞춰 `--platform linux/amd64` 또는 `linux/arm64`), `docker save <이미지들> | gzip > aimcmp-images.tgz`로 묶어 옮긴 뒤 `aimcmp images load aimcmp-images.tgz`로 올립니다. 대상에는 ai-ui 저장소도 Go도 필요 없습니다. compose 파일, realm, 로그인 테마는 `aimcmp` 바이너리가 갖고 있습니다.
+
+원격 호스트를 브라우저로 볼 때는 주소가 `localhost`로 유지되도록 두 포트를 함께 전달합니다: `ssh -N -L 8080:localhost:8080 -L 8180:localhost:8180 <사용자>@<호스트>`
+
 ## 시작하기
 
 ```bash
