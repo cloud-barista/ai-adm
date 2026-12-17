@@ -2,9 +2,9 @@
 # next to it; every value below comes from that .env, so edit the .env and run
 # `aimcmp install` again to change a setting.
 #
-# Images are never pulled: there is no registry yet, so they must be loaded
-# first (`aimcmp images load`). Only ai-web is published on the host. ai-api is
-# reachable from the other containers only.
+# Images are never pulled; load them first with `aimcmp images load`. Only
+# ai-web is published on the host. ai-api is reachable from the other
+# containers only.
 name: aimcmp
 
 services:

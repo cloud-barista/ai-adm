@@ -1,0 +1,107 @@
+<p align="left"><a href="README.md">English</a> | <b>한국어</b></p>
+
+# ai-adm
+
+> **프로토타입(PoC) 단계**: 이 코드는 [AI-MCMP](https://github.com/cloud-barista/ai-mcmp) 1차년도 프로토타입입니다. 기능 · 명령 · 설정은 바뀔 수 있습니다.
+
+AI-MCMP 커뮤니티 AI-ADM 프레임워크 팀이 개발하는 AI-MCMP 관리 CLI입니다. 명령 이름은 `aimcmp`입니다.
+
+`aimcmp`는 한 호스트에서 AI-MCMP 구성요소를 Docker Compose로 설치하고, 상태를 확인하고, 제거합니다. 지금은 [AI-Web](https://github.com/cloud-barista/ai-ui/tree/main/ai-web)(통합 활용 포털), [AI-API](https://github.com/cloud-barista/ai-ui/tree/main/ai-api)(개방형 API Facade), 둘의 인증을 맡을 [Keycloak](https://github.com/keycloak/keycloak)을 다룹니다. 다른 구성요소는 서비스 목록에 추가하는 방식으로 늘립니다.
+
+## 명령
+
+| 명령 | 하는 일 |
+| --- | --- |
+| `aimcmp install` | 호스트를 점검하고 구성요소를 띄운 뒤 모든 서비스가 healthy가 될 때까지 기다립니다(`--timeout`, 기본 300초). 다시 실행해도 안전하며 `.env`에서 고친 값도 반영합니다. |
+| `aimcmp status` | 서비스별 상태(state, health, ready)와 포털 · Keycloak 주소를 보여 줍니다. `-o json`은 스크립트용입니다. 준비되지 않은 서비스가 있으면 종료 코드 1입니다. |
+| `aimcmp uninstall` | 컨테이너와 네트워크를 지우고 데이터는 남깁니다. `--purge`는 확인을 거쳐 볼륨(Keycloak 데이터베이스)까지 지웁니다. `--yes`는 확인을 건너뜁니다. |
+| `aimcmp credentials` | 포털 · Keycloak 주소와 관리자 계정을 보여 줍니다. 비밀번호는 `--reveal`을 줄 때만 출력합니다. |
+| `aimcmp admin set-password --password-stdin` | Keycloak 관리자 비밀번호를 바꾸고 `.env`에도 기록합니다. 새 비밀번호는 표준 입력으로 받습니다. 구성요소가 떠 있어야 합니다. |
+| `aimcmp images list` | 필요한 이미지와 Docker에 이미 있는지 보여 줍니다. |
+| `aimcmp images load <파일 또는 폴더>...` | `docker save`로 만든 이미지 파일(`.tar`, `.tar.gz`, `.tgz`)을 올립니다. |
+
+공통 옵션은 `--dir`(작업 폴더, 기본 `~/.aimcmp`)과 `-o table|json`입니다.
+
+종료 코드는 `0` 성공, `1` 실패 또는 준비되지 않은 서비스, `2` 요청을 수행할 수 없음(Docker 없음, 이미지 없음, 설치되지 않음 등)입니다.
+
+## 준비물
+
+- Compose v2(`docker compose`)가 있는 Docker Engine
+- 필요한 이미지가 Docker에 올라와 있어야 합니다. 이 프로토타입은 이미지를 내려받지 않고(`pull_policy: never`) `docker save`로 만든 파일을 `aimcmp images load`로 올려 씁니다.
+- 작업 폴더를 Docker 엔진이 볼 수 있어야 합니다. Colima나 Docker Desktop에서는 홈 폴더 아래 경로여야 하며, 아니면 `aimcmp install`이 안내와 함께 멈춥니다.
+
+| 서비스 | 기본 이미지 |
+| --- | --- |
+| keycloak-db | `postgres:16-alpine` |
+| keycloak | `quay.io/keycloak/keycloak:26.8.3` |
+| ai-api | `ai-api:local` |
+| ai-web | `ai-web:local` |
+
+`ai-api`와 `ai-web`은 [ai-ui](https://github.com/cloud-barista/ai-ui)의 Dockerfile로 만듭니다(예: `docker build -t ai-api:local ai-api`).
+
+## 시작하기
+
+```bash
+go build -o bin/aimcmp ./cmd/aimcmp
+
+./bin/aimcmp images load ./images     # 이미지 파일이 있을 때. docker load로 올려도 됩니다
+./bin/aimcmp install
+./bin/aimcmp status
+./bin/aimcmp uninstall                # 데이터까지 지우려면 --purge
+```
+
+호스트에는 AI-Web만 열립니다(`http://localhost:8080`, Keycloak은 `8180`). AI-API는 다른 컨테이너에서만 접근할 수 있습니다.
+
+## 설정
+
+`aimcmp install`은 처음 한 번 `<작업 폴더>/.env`를 만듭니다. 비밀번호는 무작위로 생성하고 파일 권한은 `600`이며, 이후에는 덮어쓰지 않습니다. 값을 고친 뒤 `aimcmp install`을 다시 실행하면 반영됩니다.
+
+| 키 | 뜻 |
+| --- | --- |
+| `MCMP_*_IMAGE` | 서비스별 이미지 |
+| `MCMP_WEB_PORT`, `MCMP_KEYCLOAK_PORT` | 호스트 포트 |
+| `MCMP_KEYCLOAK_URL` | 브라우저가 Keycloak에 접속하는 주소. 토큰의 발급자(issuer)가 이 주소로 찍히므로, SSH 터널로 접속하는 호스트에서는 터널 주소로 맞춥니다. |
+| `MCMP_KEYCLOAK_ADMIN`, `MCMP_KEYCLOAK_ADMIN_PASSWORD`, `MCMP_KEYCLOAK_DB_PASSWORD` | Keycloak 관리자와 데이터베이스 계정 |
+| `MCMP_AIAPI_MODE` | `mock`(저장해 둔 응답, 기본) · `live`(조회만) · `live-write`(실제 VM 생성, CSP 비용 발생) |
+| `MCMP_NS_ID`, `MCMP_TB_*`, `MCMP_AIAPP_*` | AI-API가 [CB-Tumblebug](https://github.com/cloud-barista/cb-tumblebug)와 [AI-App](https://github.com/cloud-barista/ai-app)에 접속하는 설정 |
+
+관리자 비밀번호는 `aimcmp credentials --reveal`로 확인합니다. 직접 정하려면 다음처럼 바꿉니다.
+
+```bash
+read -rs PW && printf '%s' "$PW" | aimcmp admin set-password --password-stdin
+```
+
+관리자와 데이터베이스 비밀번호는 Keycloak과 데이터베이스를 처음 만들 때만 읽습니다. 이후 `.env`에서 값을 고쳐도 실행 중인 계정은 바뀌지 않고, 데이터베이스 비밀번호가 어긋나면 Keycloak이 접속하지 못합니다. 새 값으로 처음부터 시작하려면 먼저 `aimcmp uninstall --purge`를 실행합니다. 이때 Keycloak 데이터는 모두 지워집니다.
+
+`aimcmp status`는 비밀번호를 출력하지 않습니다.
+
+## Keycloak
+
+처음 기동할 때 `ai-mcmp` realm을 가져옵니다. 역할은 `admin` · `operator` · `developer`이고, 클라이언트는 `portal`(인가 코드 + PKCE), `cli`(디바이스 플로우), `agent`(서비스 계정)입니다. `ai-mcmp` realm이 응답해야 Keycloak 서비스를 healthy로 봅니다.
+
+포털 클라이언트의 리다이렉트 URI는 현재 `http://localhost:8080/*`입니다.
+
+## 구조
+
+```
+cmd/aimcmp/            시작점
+internal/cmd/          cobra 명령 (옵션을 받아 실제 일은 아래 패키지에 맡깁니다)
+internal/stack/        서비스 목록, 이미지 기본값, 내장 compose · realm 파일
+internal/envfile/      .env 생성 · 읽기 · 값 변경
+internal/preflight/    Docker, 이미지, 작업 폴더 점검
+internal/compose/      docker compose 호출
+internal/status/       컨테이너 목록을 서비스별 상태로 변환
+internal/keycloak/     Keycloak 관리 API 호출 (관리자 비밀번호 변경)
+internal/runner/       외부 명령 실행 인터페이스 (테스트에서는 가짜로 바꿉니다)
+```
+
+## 개발
+
+```bash
+go test ./...
+go vet ./...
+```
+
+## 라이선스
+
+[Apache License 2.0](LICENSE)
