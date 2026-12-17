@@ -49,20 +49,29 @@ To reach a remote host from a browser, forward both ports so the addresses stay 
 
 ### Installing Docker at a fixed version
 
-`aimcmp` was verified with Docker Engine 29.5.2 and Docker Compose 5.4.0 (the `docker compose` plugin, Compose v2 line). On Ubuntu or Debian, add Docker's apt repository by following the [official steps](https://docs.docker.com/engine/install/ubuntu/) and install fixed versions instead of the latest:
+`aimcmp` was verified with Docker Engine 29.5.2 and Docker Compose 5.4.0 (the `docker compose` plugin, Compose v2 line). On Ubuntu or Debian, add the Docker apt repository (from the [official steps](https://docs.docker.com/engine/install/ubuntu/)) and install fixed versions instead of the latest:
 
 ```bash
-apt-cache madison docker-ce | head              # pick the exact version string for your release
-apt-cache madison docker-compose-plugin | head
-VER_ENGINE=<version string from the first list, e.g. 5:29.5.2-1~ubuntu.24.04~noble>
-VER_COMPOSE=<version string from the second list, e.g. 5.4.0-1~ubuntu.24.04~noble>
+sudo apt-get update && sudo apt-get install -y ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+. /etc/os-release
+sudo curl -fsSL https://download.docker.com/linux/$ID/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/$ID ${UBUNTU_CODENAME:-$VERSION_CODENAME} stable" | sudo tee /etc/apt/sources.list.d/docker.list
+sudo apt-get update
+
+apt-cache madison docker-ce | head -5
+apt-cache madison docker-compose-plugin | head -5
+VER_ENGINE=$(apt-cache madison docker-ce | awk '/29\.5\.2/ {print $3; exit}')
+VER_COMPOSE=$(apt-cache madison docker-compose-plugin | awk '/5\.4\.0/ {print $3; exit}')
+echo "engine=$VER_ENGINE compose=$VER_COMPOSE"     # both must be non-empty; if not, that version is not offered, so pick another from the list above
 sudo apt-get install -y docker-ce=$VER_ENGINE docker-ce-cli=$VER_ENGINE containerd.io docker-buildx-plugin docker-compose-plugin=$VER_COMPOSE
-sudo apt-mark hold docker-ce docker-ce-cli docker-compose-plugin   # keep apt upgrade from moving them
-sudo usermod -aG docker $USER                    # then log in again
+sudo apt-mark hold docker-ce docker-ce-cli docker-compose-plugin
+sudo usermod -aG docker $USER      # log in again afterwards
 docker version && docker compose version
 ```
 
-The version strings above are examples; use the ones `apt-cache madison` prints for your release. A host without internet access needs the `.deb` files for the same versions copied in and installed with `dpkg -i`.
+The two `awk` lines pick the version strings that match the tested versions. If a variable is empty, the repository does not offer that version; choose another from the `apt-cache madison` lists and use it instead. A host without internet access needs the `.deb` files for the same versions copied in and installed with `dpkg -i`.
 
 ## Quick start
 

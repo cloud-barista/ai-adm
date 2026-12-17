@@ -49,20 +49,29 @@ AI-MCMP 커뮤니티 AI-ADM 프레임워크 팀이 개발하는 AI-MCMP 관리 C
 
 ### Docker를 버전 고정으로 설치하기
 
-`aimcmp`는 Docker Engine 29.5.2, Docker Compose 5.4.0(`docker compose` 플러그인, Compose v2 계열)으로 확인했습니다. Ubuntu · Debian에서는 [공식 안내](https://docs.docker.com/engine/install/ubuntu/)대로 Docker apt 저장소를 추가한 뒤, 최신 대신 고정 버전으로 설치합니다.
+`aimcmp`는 Docker Engine 29.5.2, Docker Compose 5.4.0(`docker compose` 플러그인, Compose v2 계열)으로 확인했습니다. Ubuntu · Debian에서는 Docker apt 저장소를 등록([공식 안내](https://docs.docker.com/engine/install/ubuntu/))하고, 최신 대신 고정 버전으로 설치합니다.
 
 ```bash
-apt-cache madison docker-ce | head              # 내 배포판에 맞는 정확한 버전 문자열 확인
-apt-cache madison docker-compose-plugin | head
-VER_ENGINE=<첫 목록의 버전 문자열, 예: 5:29.5.2-1~ubuntu.24.04~noble>
-VER_COMPOSE=<둘째 목록의 버전 문자열, 예: 5.4.0-1~ubuntu.24.04~noble>
+sudo apt-get update && sudo apt-get install -y ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+. /etc/os-release
+sudo curl -fsSL https://download.docker.com/linux/$ID/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/$ID ${UBUNTU_CODENAME:-$VERSION_CODENAME} stable" | sudo tee /etc/apt/sources.list.d/docker.list
+sudo apt-get update
+
+apt-cache madison docker-ce | head -5
+apt-cache madison docker-compose-plugin | head -5
+VER_ENGINE=$(apt-cache madison docker-ce | awk '/29\.5\.2/ {print $3; exit}')
+VER_COMPOSE=$(apt-cache madison docker-compose-plugin | awk '/5\.4\.0/ {print $3; exit}')
+echo "engine=$VER_ENGINE compose=$VER_COMPOSE"     # 둘 다 비어 있지 않아야 합니다. 비어 있으면 그 버전이 없는 것이므로 위 목록에서 다른 버전을 고릅니다
 sudo apt-get install -y docker-ce=$VER_ENGINE docker-ce-cli=$VER_ENGINE containerd.io docker-buildx-plugin docker-compose-plugin=$VER_COMPOSE
-sudo apt-mark hold docker-ce docker-ce-cli docker-compose-plugin   # apt upgrade로 버전이 바뀌지 않게 고정
-sudo usermod -aG docker $USER                    # 이후 다시 로그인
+sudo apt-mark hold docker-ce docker-ce-cli docker-compose-plugin
+sudo usermod -aG docker $USER      # 이후 다시 로그인
 docker version && docker compose version
 ```
 
-위 버전 문자열은 예시이므로 `apt-cache madison`이 출력하는 값을 씁니다. 인터넷이 안 되는 호스트는 같은 버전의 `.deb` 파일을 옮겨 `dpkg -i`로 설치합니다.
+`awk` 두 줄은 확인한 버전과 일치하는 버전 문자열을 고릅니다. 변수가 비어 있으면 저장소에 그 버전이 없는 것이므로, `apt-cache madison` 목록에서 다른 버전을 골라 대신 씁니다. 인터넷이 안 되는 호스트는 같은 버전의 `.deb` 파일을 옮겨 `dpkg -i`로 설치합니다.
 
 ## 시작하기
 
